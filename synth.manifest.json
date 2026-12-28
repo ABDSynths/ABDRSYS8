@@ -1,0 +1,61 @@
+{
+  "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "version": "0.1.0",
+  "productId": "abdrsys8",
+  "archetype": "dedicated_synth",
+  "brand": {
+    "title": "ABDRSYS8",
+    "subtitle": "Roland SYSTEM-8 PLUG-OUT ACB Synthesizer"
+  },
+  "theme": {
+    "defaultFamily": "system1m",
+    "defaultPolarity": "dark",
+    "chassisMaterial": "anodized-dark",
+    "cheekStyle": "none"
+  },
+  "engine": {
+    "typeId": "sys8_synth",
+    "contractId": "roland_system8",
+    "parameterSpecId": "roland_system8_parameter_spec",
+    "modulationMatrixId": null,
+    "panelExport": "createSynthPanel",
+    "surfaceMode": "unitkit_blocks"
+  },
+  "banks": {
+    "mode": "presets",
+    "abdModelFolder": "ABDRSYS8",
+    "brandFolder": "Roland/SYSTEM-8",
+    "scopeModels": [
+      "abdrsys8",
+      "roland_system8",
+      "roland-system8"
+    ],
+    "graduatesFromBaseRompler": true
+  },
+  "fxRack": [],
+  "hardwareBridge": {
+    "contractId": "roland_system8",
+    "defaultMode": "mirror"
+  },
+  "tools": {
+    "arpeggiator": true,
+    "chordModal": false,
+    "mpcPads": true,
+    "pianoRoll": true,
+    "controlSequencer": false,
+    "midiLearn": true,
+    "performanceDeck": false,
+    "liveSysExInspector": false
+  },
+  "custom": {
+    "cppHooks": null,
+    "webEntry": null
+  },
+  "workspace": {
+    "abdSharedVersion": "1.0.0",
+    "requiredRepos": [
+      "ABDShared"
+    ]
+  }
+}

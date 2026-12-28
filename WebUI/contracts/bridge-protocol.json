@@ -1,0 +1,26 @@
+{
+  "schema": "abd.bridgeProtocol.v1",
+  "protocolVersion": "1.0.0",
+  "rpcMethods": [
+    "allNotesOff",
+    "bootstrapWorkspace",
+    "getBankStatus",
+    "getEngineStateJson",
+    "getFactoryPresets",
+    "getParamByKey",
+    "getParamGroups",
+    "getStateJson",
+    "getSynthState",
+    "getTelemetryJson",
+    "handleRawMidi",
+    "loadFactoryPreset",
+    "mountBankFromFile",
+    "noteOff",
+    "noteOn",
+    "setDiagnosticProbe",
+    "setEngineParamByKey",
+    "setEngineStateJson",
+    "setParamByKey",
+    "setStateJson"
+  ]
+}
