@@ -114,17 +114,19 @@ int main(int argc, char** argv)
 {
     std::string manifestPath, capturesDir, phaseFilter = "06_baseline_4take";
     int limit = 10000;
-    for (int i = 1; i + 1 < argc; ++i)
+    bool summaryOnly = false;
+    for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
-        if (a == "--manifest") manifestPath = argv[++i];
-        else if (a == "--captures-dir") capturesDir = argv[++i];
-        else if (a == "--phase") phaseFilter = argv[++i];
-        else if (a == "--limit") limit = std::max(1, std::atoi(argv[++i]));
+        if (a == "--manifest" && i + 1 < argc) manifestPath = argv[++i];
+        else if (a == "--captures-dir" && i + 1 < argc) capturesDir = argv[++i];
+        else if (a == "--phase" && i + 1 < argc) phaseFilter = argv[++i];
+        else if (a == "--limit" && i + 1 < argc) limit = std::max(1, std::atoi(argv[++i]));
+        else if (a == "--summary-only") summaryOnly = true;
     }
     if (manifestPath.empty() || capturesDir.empty())
     {
-        std::printf("Usage: ABDRSYS8_AbBenchmark --manifest <path> --captures-dir <dir> [--phase <name|all>] [--limit N]\n");
+        std::printf("Usage: ABDRSYS8_AbBenchmark --manifest <path> --captures-dir <dir> [--phase <name|all>] [--limit N] [--summary-only]\n");
         return 1;
     }
     std::ifstream mf(manifestPath);
@@ -139,9 +141,12 @@ int main(int argc, char** argv)
     int count = 0;
     double sumAbsDeltaRms = 0.0, sumEnvCorr = 0.0;
     std::map<std::string, GroupAgg> byPreset, byVar;
-    std::printf("%-31s | %7s | %7s | %7s | %7s | %6s | %6s\n",
-                "Take", "RefRMS", "DutRMS", "dRMS", "EnvCorr", "RefC", "DutC");
-    std::printf("---------------------------------------------------------------------------------------\n");
+    if (!summaryOnly)
+    {
+        std::printf("%-31s | %7s | %7s | %7s | %7s | %6s | %6s\n",
+                    "Take", "RefRMS", "DutRMS", "dRMS", "EnvCorr", "RefC", "DutC");
+        std::printf("---------------------------------------------------------------------------------------\n");
+    }
     for (const auto& t : takes->arrVal)
     {
         if (count >= limit) break;
@@ -191,8 +196,9 @@ int main(int argc, char** argv)
                 byVar[vKey].n++; byVar[vKey].absRms += std::abs(dRms); byVar[vKey].envCorr += ec;
             }
         }
-        std::printf("%-31s | %7.2f | %7.2f | %+7.2f | %7.4f | %6.2f | %6.2f\n",
-                    id.c_str(), rm.rmsDb, dm.rmsDb, dRms, ec, rm.corr, dm.corr);
+        if (!summaryOnly)
+            std::printf("%-31s | %7.2f | %7.2f | %+7.2f | %7.4f | %6.2f | %6.2f\n",
+                        id.c_str(), rm.rmsDb, dm.rmsDb, dRms, ec, rm.corr, dm.corr);
     }
     if (count > 0)
     {

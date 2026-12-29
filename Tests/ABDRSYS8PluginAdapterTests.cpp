@@ -66,6 +66,28 @@ int main()
     eng->setSustainPedal(false);
     check(eng->handleCustomBridgeCall("setModWheel", R"({"value":0.75})") == R"({"ok":true})", "setModWheel RPC accepted");
 
+    // Verify Mono + Legato retriggers cleanly when a second noteOn arrives during Release tail.
+    eng->reset();
+    (void)eng->setParamByKey("mono", 1.0f);
+    (void)eng->setParamByKey("legato", 1.0f);
+    (void)eng->setParamByKey("amp_release", 80.0f);
+    eng->noteOn(60, 0.9f);
+    for (int b = 0; b < 8; ++b) (void)eng->renderBlock(l.data(), r.data(), 128);
+    eng->noteOff(60);
+    for (int b = 0; b < 180; ++b) (void)eng->renderBlock(l.data(), r.data(), 128);
+    float legTailPk = 0.0f;
+    for (float s : l) legTailPk = std::max(legTailPk, std::abs(s));
+    eng->noteOn(64, 0.9f);
+    float legRetrigPk = 0.0f;
+    for (int b = 0; b < 8; ++b)
+    {
+        (void)eng->renderBlock(l.data(), r.data(), 128);
+        for (float s : l) legRetrigPk = std::max(legRetrigPk, std::abs(s));
+    }
+    check(legRetrigPk > legTailPk * 1.15f && legRetrigPk > 0.01f, "mono legato retriggers during release tail");
+    (void)eng->setParamByKey("mono", 0.0f);
+    (void)eng->setParamByKey("legato", 0.0f);
+
     // Verify Roland SYSTEM-8 SysEx DT1/RQ1 codec + RT-safe handleRawMidi reception.
     std::array<std::uint8_t, 32> sxBuf {};
     const auto* cutSpec = ABDRSYS8::Registry::findParameterById("filter_cutoff");

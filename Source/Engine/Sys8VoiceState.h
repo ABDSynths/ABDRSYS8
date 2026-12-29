@@ -47,14 +47,14 @@ namespace detail
 // [M] §6.1: Exponential RC decay matching measured t(-40 dB) ~= 2 * t(-20 dB).
 [[nodiscard]] inline float stepAd(float& env, int& stage, float atkMs, float decT20Ms, float sr) noexcept
 {
-    if (stage == 1) { env += 1.0f / std::max(1.0f, atkMs * 0.001f * sr); if (env >= 1.0f) { env = 1.0f; stage = 2; } }
+    if (stage == 1) { env += 1.0f / std::max(1.0f, 1.25f * atkMs * 0.001f * sr); if (env >= 1.0f) { env = 1.0f; stage = 2; } }
     else if (stage == 2) { env *= std::exp(-2.302585f / std::max(1.0f, decT20Ms * 0.001f * sr)); }
     return env;
 }
 
 [[nodiscard]] inline float stepAdsr(float& env, int& stage, float atkMs, float decT20Ms, float sus01, float relT20Ms, float sr) noexcept
 {
-    if (stage == 1) { env += 1.0f / std::max(1.0f, atkMs * 0.001f * sr); if (env >= 1.0f) { env = 1.0f; stage = 2; } }
+    if (stage == 1) { env += 1.0f / std::max(1.0f, 1.25f * atkMs * 0.001f * sr); if (env >= 1.0f) { env = 1.0f; stage = 2; } }
     else if (stage == 2) { env = sus01 + (env - sus01) * std::exp(-2.302585f / std::max(1.0f, decT20Ms * 0.001f * sr)); }
     else if (stage == 3) { env *= std::exp(-2.302585f / std::max(1.0f, relT20Ms * 0.001f * sr)); }
     return env;
@@ -114,7 +114,7 @@ namespace detail
     const float fund = abd::dsp::sin(6.2831853f * morphPhase);
     const float fmIndex = c * (0.85f + 0.28f * static_cast<float>(wave % 3));
     const float fm = abd::dsp::sin(6.2831853f * morphPhase + fmIndex * (baseSample + 0.6f * fund));
-    return (fund * (1.0f - c) + fm * c) * 0.62f;
+    return (fund * (1.0f - c) + fm * c) * 0.78f;
 }
 
 // 2-pole TPT SVF: mode 0=LP, 1=BP, 2=HP

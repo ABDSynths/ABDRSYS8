@@ -69,7 +69,7 @@ inline constexpr std::array<float, 6> kOsc3SubMult { 0.25f, 0.5f, 1.0f, 1.0f, 0.
 // [M] §5.1 / tables_2.md: Mild passband compensation on top of Sys1mAcbFilter's natural ladder drop.
 [[nodiscard]] inline float filterResPassbandGain(float res01) noexcept
 {
-    static constexpr std::array<float, 5> kDropDb { 0.0f, -1.2f, -2.0f, -2.6f, -3.2f };
+    static constexpr std::array<float, 5> kDropDb { 0.0f, -0.4f, -0.8f, -1.2f, -1.6f };
     const float db = lutInterp5(kDropDb, res01);
     return std::pow(10.0f, db * 0.05f);
 }

@@ -67,7 +67,7 @@ public:
         const float vClamped = p.velocityOff ? 0.8f : std::clamp(vel, 0.01f, 1.0f);
         if (p.monoMode == 1)
         {
-            const bool retrig = !(p.legato && voices_[0].active);
+            const bool retrig = !(p.legato && voices_[0].active && voices_[0].aStage != 3);
             triggerVoice(voices_[0], note, vClamped, 0.0f, 0.0f, retrig, p);
             for (std::size_t i = 1; i < voices_.size(); ++i) voices_[i].active = false;
             return;
@@ -172,7 +172,7 @@ public:
                 float o1 = v.osc1.processSample(freq1, p.osc1Wave, p.osc1Var == 2, c1, o2Raw * p.osc1CrossMod * 3.2f, wrap1, wFrac1, sub1, sub2);
                 if (p.osc1Var >= 3) o1 = detail::applyOscMorph(o1, freq1, c1, p.osc1Wave, v.osc1MorphPhase, sr);
                 if (p.osc2Sync && wrap1) v.osc2.forceSyncReset(wFrac1);
-                const float o2 = p.osc2Ring ? (o1 * o2Raw * 1.4f) : o2Raw;
+                const float o2 = p.osc2Ring ? (o1 * o2Raw * 2.15f) : o2Raw;
                 const float nz = detail::stepNoise(v, p);
                 const float mix = curves::mixerBusSaturate(o1 * p.osc1Lvl + o2 * p.osc2Lvl + o3 * p.osc3Lvl + nz * p.noiseLvl);
 
