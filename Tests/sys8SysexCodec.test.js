@@ -27,7 +27,7 @@ describe('sys8SysexCodec', () => {
     const dump = encodeSys8PatchDump(input, 'SYS8 Test Patch');
     const parsed = parseSys8Sysex(dump);
     expect(parsed.ok).toBe(true);
-    expect(parsed.appliedCount).toBeGreaterThanOrEqual(105);
+    expect(parsed.appliedCount).toBe(112);
     expect(parsed.patchName).toBe('SYS8 Test Patch');
     expect(parsed.state.lfo_variation).toBe(3);
     expect(parsed.state.osc1_coarse_tune).toBe(-5);

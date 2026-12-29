@@ -19,6 +19,7 @@ export function openSys8UnifiedBankModal({ bridge, locale = 'es', openBackupOnMo
   const storageDriver = createWorkspaceStorageDriver({});
   let modal = null;
   let lastWsBanks = [];
+  let factoryPresets = [];
   let currentBankRelPath = BUILTIN_REL;
 
   const setStatus = (msg) => { modal?.setStatus?.(msg); };
@@ -28,7 +29,7 @@ export function openSys8UnifiedBankModal({ bridge, locale = 'es', openBackupOnMo
       name: t('modals.builtinBankName'),
       modelId: 'abdrsys8',
       isBuiltIn: true,
-      presetCount: (bridge?.getFactoryPresetMeta?.() || []).length || 16,
+      presetCount: factoryPresets.length || 16,
     }];
     const imported = bridge?.getImportedBank?.();
     if (imported?.patches?.length) {
@@ -61,6 +62,10 @@ export function openSys8UnifiedBankModal({ bridge, locale = 'es', openBackupOnMo
     }
     const root = String(cfg?.banksRootDir || '').replace(/\\/g, '/').replace(/\/+$/, '');
     if (root) setStatus(`${t('modals.workspacePrefix')}: ${root}`);
+    if (typeof bridge?.refreshNativePresets === 'function') {
+      const list = await bridge.refreshNativePresets().catch(() => []);
+      if (Array.isArray(list) && list.length) factoryPresets = list;
+    }
     const res = await scanWorkspace({ driver: storageDriver, scopeModels: SCOPE_MODELS, modelCatalog: MODEL_CATALOG }).catch(() => ({ banks: [] }));
     lastWsBanks = Array.isArray(res?.banks) ? res.banks : [];
     modal?.setWorkspaceData?.({ banks: lastWsBanks, builtInBanks: buildBuiltIns() });
@@ -93,8 +98,12 @@ export function openSys8UnifiedBankModal({ bridge, locale = 'es', openBackupOnMo
         }));
       }
       if (!bank || bank.isBuiltIn || currentBankRelPath === BUILTIN_REL) {
-        return (bridge?.getFactoryPresetMeta?.() || []).map((p, i) => ({
-          index: Number(p.index ?? i), name: p.name, categoryId: p.category ?? 0,
+        if (!factoryPresets.length && typeof bridge?.refreshNativePresets === 'function') {
+          const list = await bridge.refreshNativePresets().catch(() => []);
+          if (Array.isArray(list) && list.length) factoryPresets = list;
+        }
+        return factoryPresets.map((p, i) => ({
+          index: Number(p?.index ?? i), name: p?.name || `Preset ${i + 1}`, categoryId: p?.category ?? 0,
         }));
       }
       const raw = await storageDriver.readFile?.(bank.relPath, 'base64').catch(() => null);

@@ -50,6 +50,8 @@ struct Sys8Patch
     float portamentoMs { 5.0f }, bendRangeSt { 2.0f }, pan01 { 0.5f }, condition01 { 0.1f };
     float bendSensPitch { 1.0f }, bendSensFilter { 0.0f }, modSensPitch { 0.5f }, modSensFilter { 0.0f };
     float masterTuneHz { 440.0f }, partLevelDb { 0.0f }, partFineCents { 0.0f }, outputGainDb { 0.0f };
+    bool vocCarrier { false };
+    float vocFormant01 { 0.0f }, vocConsonantBi { 0.0f }, vocBalanceBi { 0.0f };
 };
 
 struct Sys8ParamIndices
@@ -73,6 +75,7 @@ struct Sys8ParamIndices
     int bendSensPit { -1 }, bendSensFlt { -1 }, modSensPit { -1 }, modSensFlt { -1 };
     int octShift { -1 }, transpose { -1 }, masterTune { -1 }, velOff { -1 }, pan { -1 }, cond { -1 };
     int partLvl { -1 }, partOct { -1 }, partTrans { -1 }, partFine { -1 }, outGain { -1 }, boost { -1 };
+    int vocCarrier { -1 }, vocFormant { -1 }, vocConsonant { -1 }, vocBalance { -1 };
 };
 
 [[nodiscard]] inline int findSys8Idx(const char* id) noexcept
@@ -123,6 +126,8 @@ struct Sys8ParamIndices
     i.partLvl = findSys8Idx("part_level"); i.partOct = findSys8Idx("part_octave");
     i.partTrans = findSys8Idx("part_transpose"); i.partFine = findSys8Idx("part_fine_tune");
     i.outGain = findSys8Idx("output_gain"); i.boost = findSys8Idx("boost_mode");
+    i.vocCarrier = findSys8Idx("input_voc_carrier"); i.vocFormant = findSys8Idx("input_voc_formant");
+    i.vocConsonant = findSys8Idx("input_voc_consonant"); i.vocBalance = findSys8Idx("input_voc_balance");
     return i;
 }
 
@@ -227,6 +232,10 @@ template <std::size_t N>
     p.partFineCents = std::clamp(g(ix.partFine, 0.0f), -100.0f, 100.0f);
     p.outputGainDb = std::clamp(g(ix.outGain, 0.0f), -12.0f, 12.0f);
     p.boostMode = g(ix.boost, 0.0f) >= 0.5f;
+    p.vocCarrier = g(ix.vocCarrier, 0.0f) >= 0.5f;
+    p.vocFormant01 = u255(ix.vocFormant, 0.0f);
+    p.vocConsonantBi = std::clamp(g(ix.vocConsonant, 0.0f) * (1.0f / 40.0f), -1.0f, 1.0f);
+    p.vocBalanceBi = bi128(ix.vocBalance, 0.0f);
     return p;
 }
 } // namespace abd::abdrsys8::plugin

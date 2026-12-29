@@ -1,5 +1,6 @@
 #include "ABDRSYS8PluginAdapter.h"
 #include "../Engine/Sys8SysExCodec.h"
+#include "DspCore/DspCore.h"
 #include "PluginWrapper/PluginBridgeJson.h"
 #include "PluginWrapper/StandaloneSynthRpc.h"
 #include "SynthCore/MiniJsonParser.h"
@@ -144,6 +145,7 @@ void ABDRSYS8PluginEngine::handleRawMidi(const std::uint8_t* data, std::size_t s
 bool ABDRSYS8PluginEngine::renderBlock(float* outL, float* outR, int numSamples) noexcept
 {
     if (!outL || !outR || numSamples <= 0) return false;
+    const abd::dsp::ScopedNoDenormals noDenormals;
     (void)mailbox_.tryConsumeForAudio(audioSnap_);
     if (rpcPitchBendDirty_.exchange(false, std::memory_order_acquire))
         audioVoice_.setPitchBendNormalized(rpcPitchBend_.load(std::memory_order_relaxed));
@@ -191,8 +193,8 @@ bool ABDRSYS8PluginEngine::renderBlock(float* outL, float* outR, int numSamples)
             {
                 const auto& spec = ABDRSYS8::Registry::kParameters[static_cast<std::size_t>(pIdx)];
                 float mapped = spec.defaultValue;
-                if (cc == 103u || cc == 104u) // [M] §3.3: CC103/104 bands 0..7->1, 8..23->2, 24..127->3
-                    mapped = (val <= 7u) ? 1.0f : ((val <= 23u) ? 2.0f : 3.0f);
+                if (cc == 103u || cc == 104u) // [M] §3.3 & §4.2.1 (f6): 0..7->1, 8..23->2 (Ley A), 24..39->3 (Ley B), 40..127->4 (Ley C)
+                    mapped = (val <= 7u) ? 1.0f : ((val <= 23u) ? 2.0f : ((val <= 39u) ? 3.0f : 4.0f));
                 else if (spec.isDiscrete)
                     mapped = spec.minValue + std::round((val / 127.0f) * (spec.maxValue - spec.minValue));
                 else if (spec.valueType == 4u && val == 64u)
@@ -220,6 +222,7 @@ bool ABDRSYS8PluginEngine::renderBlock(float* outL, float* outR, int numSamples)
 void ABDRSYS8PluginEngine::processBlockBypassed(float* outL, float* outR, int numSamples) noexcept
 {
     if (!outL || numSamples <= 0) return;
+    const abd::dsp::ScopedNoDenormals noDenormals;
     float* right = outR ? outR : outL;
     audioVoice_.allNotesOff();
     const Sys8Patch patch = decodeSys8Patch(audioSnap_.params, indices_);

@@ -124,7 +124,7 @@ public:
         panSmooth_.setTargetValue(std::clamp(p.pan01, 0.0f, 1.0f));
         const float portaCoef = (p.portamentoMs > 5.0f)
             ? std::clamp(1.0f - std::exp(-3.0f / (p.portamentoMs * 0.001f * sr)), 1e-5f, 1.0f) : 1.0f;
-        const float pbPitchSt = pitchBendNorm_ * p.bendRangeSt * p.bendSensPitch;
+        const float pbPitchSt = pitchBendNorm_ * p.bendRangeSt * p.bendSensPitch * (1.0f + 0.5f * static_cast<float>(p.bendGain));
         const float lfoAmpScale = (p.lfoVar >= 2) ? 0.03f : 1.0f; // [M] §6.4: tremolo attenuated in LFO Var 2/3
 
         bool any = false;
@@ -168,9 +168,9 @@ public:
                 const float c1 = modColor(p.osc1Color, p.osc1Mod);
                 const float c2 = modColor(p.osc2Color, p.osc2Mod);
                 float o2Raw = v.osc2.processSample(freq2, p.osc2Wave, p.osc2Var == 2, c2, 0.0f, wrap2, wFrac2, d1, d2);
-                if (p.osc2Var >= 3) o2Raw = detail::applyOscMorph(o2Raw, freq2, c2, p.osc2Wave, v.osc2MorphPhase, sr);
+                if (p.osc2Var >= 3) o2Raw = detail::applyOscMorph(o2Raw, freq2, c2, p.osc2Wave, p.osc2Var, v.osc2MorphPhase, sr);
                 float o1 = v.osc1.processSample(freq1, p.osc1Wave, p.osc1Var == 2, c1, o2Raw * p.osc1CrossMod * 3.2f, wrap1, wFrac1, sub1, sub2);
-                if (p.osc1Var >= 3) o1 = detail::applyOscMorph(o1, freq1, c1, p.osc1Wave, v.osc1MorphPhase, sr);
+                if (p.osc1Var >= 3) o1 = detail::applyOscMorph(o1, freq1, c1, p.osc1Wave, p.osc1Var, v.osc1MorphPhase, sr);
                 if (p.osc2Sync && wrap1) v.osc2.forceSyncReset(wFrac1);
                 const float o2 = p.osc2Ring ? (o1 * o2Raw * 2.15f) : o2Raw;
                 const float nz = detail::stepNoise(v, p);
@@ -180,7 +180,7 @@ public:
                 const float fltVelDirect = (v.vel - 0.55f) * p.filterVelSens * 3.6f; // [M] §6.5
                 const float keySemi = (v.glideNote - 60.0f) * p.filterKey * 0.5f;
                 const float modFltOct = (pitchBendNorm_ * p.bendSensFilter + modWheel01_ * p.modSensFilter * lfo) * 2.0f;
-                const float cutHz = std::clamp(p.cutoffHz * abd::dsp::exp2((fEnv * p.filterEnv * fltVel * 4.5f + fltVelDirect + lfo * p.lfoFilter * 2.5f + modFltOct) + keySemi / 12.0f), 18.0f, 0.44f * sr);
+                const float cutHz = std::clamp(p.cutoffHz * abd::dsp::exp2((fEnv * p.filterEnv * fltVel * 6.8f + fltVelDirect + lfo * p.lfoFilter * 2.5f + modFltOct) + keySemi / 12.0f), 18.0f, 0.44f * sr);
                 const float fltOut = detail::processFilterVar(v, mix, cutHz, sr, p);
 
                 const float ampVel = curves::ampVelocityGain(v.vel, p.ampVelSens);
@@ -219,7 +219,7 @@ private:
         if (retrig)
         {
             v.glideNote = (p.portamentoMs > 5.0f && voices_[0].active) ? v.glideNote : static_cast<float>(note);
-            v.pEnv = 1.0f; v.pStage = 1; v.fStage = 1; v.aStage = 1;
+            v.pEnv = (p.pitchEnvAtkMs <= 2.0f) ? 1.0f : 0.0f; v.pStage = 1; v.fStage = 1; v.aStage = 1;
             if (!wasActive) { v.aEnv = 0.0f; v.fEnv = 0.0f; }
             if (p.lfoKeyTrig) v.lfoPhase = 0.0f;
             v.lfoFade = (p.lfoFadeMs > 2.0f) ? 0.0f : 1.0f;

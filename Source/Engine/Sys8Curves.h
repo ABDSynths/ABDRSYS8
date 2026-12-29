@@ -163,10 +163,10 @@ inline constexpr std::array<float, 6> kOsc3SubMult { 0.25f, 0.5f, 1.0f, 1.0f, 0.
     return lutInterp9(kMs, u01);
 }
 
-// [M] §6.5: Portamento 95% glide time (ms).
+// [M] §6.5 & §6.5.1 (f3p_porta_*): Portamento 95% glide time (ms, uncapped).
 [[nodiscard]] inline float portamentoMs(float u01) noexcept
 {
-    static constexpr std::array<float, 9> kMs { 5.0f, 25.0f, 35.0f, 110.0f, 290.0f, 535.0f, 850.0f, 1200.0f, 1600.0f };
+    static constexpr std::array<float, 9> kMs { 5.0f, 25.0f, 35.0f, 110.0f, 290.0f, 535.0f, 955.0f, 1315.0f, 1535.0f };
     return lutInterp9(kMs, u01);
 }
 

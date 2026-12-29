@@ -48,6 +48,22 @@ bool loadWavFloat32Stereo(const std::string& path, std::vector<float>& outL, std
     return true;
 }
 
+bool writeWavFloat32Stereo(const std::string& path, const std::vector<float>& L, const std::vector<float>& R, int sr)
+{
+    const std::size_t frames = std::min(L.size(), R.size());
+    const std::uint32_t dataBytes = static_cast<std::uint32_t>(frames * 2u * 4u);
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return false;
+    auto u16 = [&](std::uint16_t v) { const char b[2] = { static_cast<char>(v & 0xFF), static_cast<char>((v >> 8) & 0xFF) }; f.write(b, 2); };
+    auto u32 = [&](std::uint32_t v) { const char b[4] = { static_cast<char>(v & 0xFF), static_cast<char>((v >> 8) & 0xFF), static_cast<char>((v >> 16) & 0xFF), static_cast<char>((v >> 24) & 0xFF) }; f.write(b, 4); };
+    f.write("RIFF", 4); u32(36u + dataBytes); f.write("WAVE", 4);
+    f.write("fmt ", 4); u32(16u); u16(3u); u16(2u); u32(static_cast<std::uint32_t>(sr));
+    u32(static_cast<std::uint32_t>(sr) * 8u); u16(8u); u16(32u);
+    f.write("data", 4); u32(dataBytes);
+    for (std::size_t i = 0; i < frames; ++i) { f.write(reinterpret_cast<const char*>(&L[i]), 4); f.write(reinterpret_cast<const char*>(&R[i]), 4); }
+    return static_cast<bool>(f);
+}
+
 struct Metrics { double rmsDb = -120.0, corr = 1.0, zcHz = 0.0; std::vector<double> env; };
 
 Metrics computeMetrics(const std::vector<float>& L, const std::vector<float>& R, int sr)
@@ -112,7 +128,7 @@ struct GroupAgg { int n = 0; double absRms = 0.0, envCorr = 0.0; };
 
 int main(int argc, char** argv)
 {
-    std::string manifestPath, capturesDir, phaseFilter = "06_baseline_4take";
+    std::string manifestPath, capturesDir, phaseFilter = "06_baseline_4take", dumpDutDir;
     int limit = 10000;
     bool summaryOnly = false;
     for (int i = 1; i < argc; ++i)
@@ -122,6 +138,7 @@ int main(int argc, char** argv)
         else if (a == "--captures-dir" && i + 1 < argc) capturesDir = argv[++i];
         else if (a == "--phase" && i + 1 < argc) phaseFilter = argv[++i];
         else if (a == "--limit" && i + 1 < argc) limit = std::max(1, std::atoi(argv[++i]));
+        else if (a == "--dump-dut" && i + 1 < argc) dumpDutDir = argv[++i];
         else if (a == "--summary-only") summaryOnly = true;
     }
     if (manifestPath.empty() || capturesDir.empty())
@@ -181,6 +198,8 @@ int main(int argc, char** argv)
             (void)eng->renderBlock(dutL.data() + s, dutR.data() + s, blk);
         }
 
+        if (!dumpDutDir.empty())
+            (void)writeWavFloat32Stereo(dumpDutDir + "/" + id + ".wav", dutL, dutR, sr);
         const Metrics rm = computeMetrics(refL, refR, sr);
         const Metrics dm = computeMetrics(dutL, dutR, sr);
         const double dRms = dm.rmsDb - rm.rmsDb, ec = envCorrelation(rm.env, dm.env);

@@ -19,11 +19,9 @@ for %%A in (%*) do (
 
 where node >nul 2>nul
 if %ERRORLEVEL% neq 0 (
-    if exist "%LOCALAPPDATA%\nvm\v24.21.0\node.exe" (
-        set "PATH=%LOCALAPPDATA%\nvm\v24.21.0;%PATH%"
-    ) else if exist "C:\Program Files\nodejs\node.exe" (
-        set "PATH=C:\Program Files\nodejs;%PATH%"
-    )
+    echo [ERROR] Node.js no encontrado en PATH. Instala Node.js y reintenta.
+    pause
+    exit /b 1
 )
 
 echo ============================================================

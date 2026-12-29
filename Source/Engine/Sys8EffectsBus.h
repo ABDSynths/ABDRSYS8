@@ -51,6 +51,7 @@ public:
         tiltLpL_ = tiltLpR_ = fxLpL_ = fxLpR_ = dlyLpL_ = dlyLpR_ = 0.0f;
         crushHoldL_ = crushHoldR_ = 0.0f; crushCnt_ = 0;
         chorPhase_ = phaserPhase_ = 0.0f;
+        vocLpL_ = vocBpL_ = vocLpR_ = vocBpR_ = 0.0f;
         phL_.fill(0.0f); phR_.fill(0.0f);
         for (auto& c : combL_) c.fill(0.0f);
         for (auto& c : combR_) c.fill(0.0f);
@@ -80,6 +81,9 @@ public:
 
         // 4. [M] §7.4 Reverb (parallel wet injection)
         if (p.reverbLevel > 0.001f) applyReverb(l, r, p);
+
+        // 5. Optional Vocoder carrier formant/consonant/balance stage (zero impact when vocCarrier == false)
+        if (p.vocCarrier) applyVocoderStage(l, r, p);
     }
 
     void drainBypassed(float& l, float& r, const Sys8Patch& p) noexcept
@@ -126,15 +130,16 @@ private:
         }
         // 0=OD, 1=DS, 2=MT, 3=FZ
         const float lowToneBoost = std::max(0.0f, -p.fxTone);
-        const float drive = (p.fxType == 0) ? (1.2f + d * (3.5f + 6.0f * lowToneBoost))
+        const float drive = (p.fxType == 0) ? (1.8f + d * (6.5f + 7.5f * lowToneBoost))
                           : (p.fxType == 1) ? (1.5f + d * (4.5f + 4.5f * lowToneBoost))
                           : (p.fxType == 2) ? (1.8f + d * (6.0f + 5.0f * lowToneBoost))
                                             : (1.6f + d * (4.0f + 4.5f * lowToneBoost));
-        const float makeup = (p.fxType == 0) ? (1.0f + d * (0.72f + 2.15f * lowToneBoost))
+        const float makeup = (p.fxType == 0) ? (1.0f + d * (0.55f + 1.85f * lowToneBoost))
                            : (p.fxType == 1) ? (1.0f + d * (0.25f + 1.65f * lowToneBoost))
                            : (p.fxType == 2) ? (1.0f + d * (0.55f + 1.90f * lowToneBoost))
                                              : (1.0f + d * (0.05f + 1.15f * lowToneBoost));
-        const float fc = (p.fxType == 1 || p.fxType == 3) ? (750.0f + tone01 * 5200.0f) : (600.0f + tone01 * 2800.0f);
+        const float fc = (p.fxType == 0) ? (1200.0f + tone01 * 4800.0f)
+                       : ((p.fxType == 1 || p.fxType == 3) ? (750.0f + tone01 * 5200.0f) : (600.0f + tone01 * 2800.0f));
         const float a = std::clamp(1.0f - std::exp(-6.2831853f * fc / sr_), 0.01f, 0.99f);
         fxLpL_ = abd::dsp::flushDenorm(fxLpL_ + a * (abd::dsp::tanh(l * drive) - fxLpL_));
         fxLpR_ = abd::dsp::flushDenorm(fxLpR_ + a * (abd::dsp::tanh(r * drive) - fxLpR_));
@@ -162,8 +167,8 @@ private:
             if (chorPhase_ >= 1.0f) chorPhase_ -= 1.0f;
             const float s0 = abd::dsp::sin(6.2831853f * chorPhase_);
             const float c0 = abd::dsp::sin(6.2831853f * chorPhase_ + 1.5707963f);
-            const float baseMs = (tp == 4) ? 2.4f : ((tp == 3) ? 11.5f : 7.5f);
-            const float depthMs = (tp == 4) ? 1.8f : ((tp == 3) ? 6.5f : 3.2f);
+            const float baseMs = (tp == 4) ? 2.4f : ((tp == 3) ? 13.0f : 7.5f);
+            const float depthMs = (tp == 4) ? 1.8f : ((tp == 3) ? 7.5f : 3.2f);
             const float dSampL = (baseMs + depthMs * s0) * 0.001f * sr_;
             const float dSampR = (tp == 4) ? dSampL : ((baseMs + depthMs * ((tp == 3) ? -s0 : c0)) * 0.001f * sr_);
             chOutL = readChor(chorL_, dSampL);
@@ -177,7 +182,8 @@ private:
         chorW_ = (chorW_ + 1u) % kMaxChor;
         if (tp == 2 || tp == 3 || tp == 4) // CH1 / CH2 / FL: zero long tail
         {
-            if (tp == 3) { l = l * (1.0f - 0.35f * lvl) + 0.95f * lvl * chOutL; r = r * (1.0f - 0.35f * lvl) - 0.95f * lvl * chOutR; }
+            if (tp == 3) { l = l * (1.0f - 0.65f * lvl) + 1.05f * lvl * chOutL; r = r * (1.0f - 0.65f * lvl) - 1.05f * lvl * chOutR; }
+            else if (tp == 2) { l = l * (1.0f - 0.28f * lvl) + 0.78f * lvl * chOutL; r = r * (1.0f - 0.28f * lvl) - 0.45f * lvl * chOutR; }
             else { const float wet = 0.65f * lvl; l += wet * chOutL; r += wet * chOutR; }
             return;
         }
@@ -192,20 +198,20 @@ private:
         const float fb = 0.45f * std::pow(lvl, 0.5f);
         if (tp == 1) // PAN ping-pong
         {
-            const float mono = 0.5f * (l + r);
-            dlyL_[dlyW_] = abd::dsp::flushDenorm(mono + fb * dlyLpR_);
+            dlyL_[dlyW_] = abd::dsp::flushDenorm(l + fb * dlyLpR_);
             dlyR_[dlyW_] = abd::dsp::flushDenorm(fb * dlyLpL_);
         }
         else // DLY (mono) or DLY+CH (stereo)
         {
-            const float inL = (tp == 5) ? (l + 0.55f * chOutL) : 0.5f * (l + r);
-            const float inR = (tp == 5) ? (r + 0.55f * chOutR) : inL;
+            const float inL = (tp == 5) ? (l + 0.65f * chOutL) : 0.5f * (l + r);
+            const float inR = (tp == 5) ? (r - 0.95f * chOutR) : inL;
             dlyL_[dlyW_] = abd::dsp::flushDenorm(inL + fb * dlyLpL_);
             dlyR_[dlyW_] = abd::dsp::flushDenorm(inR + fb * dlyLpR_);
         }
         dlyW_ = (dlyW_ + 1u) % kMaxDly;
-        const float wet = (tp == 1 ? 0.85f : 0.52f) * lvl;
-        if (tp == 5) { l += wet * (rawL + 0.85f * chOutL); r += wet * (rawR - 0.85f * chOutR); }
+        const float wet = (tp == 1 ? 0.95f : 0.52f) * lvl;
+        if (tp == 5) { l = l * (1.0f - 0.30f * lvl) + wet * (rawL + 0.85f * chOutL); r = r * (1.0f - 0.30f * lvl) + wet * (rawR - 0.95f * chOutR); }
+        else if (tp == 1) { l = l * (1.0f - 0.20f * lvl) + wet * rawL; r = r * (1.0f - 0.45f * lvl) + wet * rawR; }
         else { l += wet * rawL; r += wet * rawR; }
     }
 
@@ -251,6 +257,20 @@ private:
         r += wet * ((p.reverbType == 0 && p.reverbTime > 0.7f) ? -rvR : rvR);
     }
 
+    void applyVocoderStage(float& l, float& r, const Sys8Patch& p) noexcept
+    {
+        const float fc = 320.0f + p.vocFormant01 * 3080.0f;
+        const float f = std::clamp(2.0f * std::sin(3.14159265f * std::min(fc, 0.42f * sr_) / sr_), 0.01f, 0.95f);
+        auto stepF = [&](float x, float& lp, float& bp) noexcept {
+            const float hp = x - lp - 0.35f * bp;
+            bp = abd::dsp::flushDenorm(bp + f * hp); lp = abd::dsp::flushDenorm(lp + f * bp);
+            return 1.35f * bp + (0.4f + 0.55f * p.vocConsonantBi) * hp;
+        };
+        const float vL = stepF(l, vocLpL_, vocBpL_), vR = stepF(r, vocLpR_, vocBpR_);
+        const float wet = std::clamp(0.5f * (p.vocBalanceBi + 1.0f), 0.0f, 1.0f);
+        l = l * (1.0f - wet) + vL * wet; r = r * (1.0f - wet) + vR * wet;
+    }
+
     float sr_ { 48000.0f };
     std::array<float, kMaxDly> dlyL_ {}, dlyR_ {};
     std::array<float, kMaxChor> chorL_ {}, chorR_ {};
@@ -258,6 +278,7 @@ private:
     std::size_t dlyW_ { 0u }, chorW_ { 0u }, preW_ { 0u };
     float tiltLpL_ { 0.0f }, tiltLpR_ { 0.0f }, fxLpL_ { 0.0f }, fxLpR_ { 0.0f }, dlyLpL_ { 0.0f }, dlyLpR_ { 0.0f };
     float crushHoldL_ { 0.0f }, crushHoldR_ { 0.0f }, chorPhase_ { 0.0f }, phaserPhase_ { 0.0f };
+    float vocLpL_ { 0.0f }, vocBpL_ { 0.0f }, vocLpR_ { 0.0f }, vocBpR_ { 0.0f };
     int crushCnt_ { 0 };
     std::array<float, 4> phL_ {}, phR_ {};
     std::array<std::array<float, kCombMax>, 4> combL_ {}, combR_ {};

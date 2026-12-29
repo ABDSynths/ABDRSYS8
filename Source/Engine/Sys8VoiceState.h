@@ -54,7 +54,13 @@ namespace detail
 
 [[nodiscard]] inline float stepAdsr(float& env, int& stage, float atkMs, float decT20Ms, float sus01, float relT20Ms, float sr) noexcept
 {
-    if (stage == 1) { env += 1.0f / std::max(1.0f, 1.25f * atkMs * 0.001f * sr); if (env >= 1.0f) { env = 1.0f; stage = 2; } }
+    if (stage == 1)
+    {
+        const float mul = (atkMs > 3.0f) ? 1.50f : 1.0f;
+        env += 1.0f / std::max(1.0f, mul * atkMs * 0.001f * sr);
+        if (env >= 1.0f) { env = 1.0f; stage = 2; }
+        return (atkMs > 3.0f) ? std::pow(std::clamp(env, 0.0f, 1.0f), 1.8f) : env;
+    }
     else if (stage == 2) { env = sus01 + (env - sus01) * std::exp(-2.302585f / std::max(1.0f, decT20Ms * 0.001f * sr)); }
     else if (stage == 3) { env *= std::exp(-2.302585f / std::max(1.0f, relT20Ms * 0.001f * sr)); }
     return env;
@@ -69,6 +75,7 @@ namespace detail
         v.lfoPhase -= 1.0f;
         v.rng ^= v.rng << 13; v.rng ^= v.rng >> 17; v.rng ^= v.rng << 5;
         v.heldSh = static_cast<float>(static_cast<std::int32_t>(v.rng)) * (1.0f / 2147483648.0f);
+        if (p.lfoTrigEnv && v.aStage != 3) { v.pEnv = 1.0f; v.pStage = 1; v.fStage = 1; v.aStage = 1; }
     }
     if (p.lfoFadeMs > 2.0f && v.lfoFade < 1.0f) v.lfoFade = std::min(1.0f, v.lfoFade + 1.0f / (p.lfoFadeMs * 0.001f * sr));
     float raw = 0.0f;
@@ -105,16 +112,25 @@ namespace detail
     return p.noiseWhite ? w : v.pinkState;
 }
 
-// [M] §3.3 & §4.2: OSC Variation >= 3 morph wave controlled by Color (164 Hz -> 5003..8325 Hz).
-[[nodiscard]] inline float applyOscMorph(float baseSample, float freqHz, float color01, int wave, float& morphPhase, float sr) noexcept
+// [M] §3.3 & §4.2.1 (f6): OSC Variation >= 3 morph laws (Var 3 = Ley B smooth, Var 4+ = Ley C bright).
+[[nodiscard]] inline float applyOscMorph(float baseSample, float freqHz, float color01, int wave, int oscVar, float& morphPhase, float sr) noexcept
 {
     morphPhase += std::clamp(freqHz, 8.0f, 0.45f * sr) / sr;
     if (morphPhase >= 1.0f) morphPhase -= 1.0f;
     const float c = std::clamp(color01, 0.0f, 1.0f);
-    const float fund = abd::dsp::sin(6.2831853f * morphPhase);
-    const float fmIndex = c * (0.85f + 0.28f * static_cast<float>(wave % 3));
-    const float fm = abd::dsp::sin(6.2831853f * morphPhase + fmIndex * (baseSample + 0.6f * fund));
-    return (fund * (1.0f - c) + fm * c) * 0.78f;
+    const std::size_t w = static_cast<std::size_t>(std::clamp(wave, 0, 5));
+    const float p2pi = 6.2831853f * morphPhase;
+    const float fund = abd::dsp::sin(p2pi);
+    if (oscVar == 3)
+    {
+        static constexpr std::array<float, 6> kIdxB { 0.45f, 0.70f, 1.05f, 1.85f, 4.20f, 1.30f };
+        const float fm = abd::dsp::sin(p2pi + c * kIdxB[w] * (baseSample + 0.5f * fund));
+        return (fund * (1.0f - c) + fm * c) * 0.76f;
+    }
+    static constexpr std::array<float, 6> kIdxC { 5.2f, 5.8f, 4.6f, 6.2f, 5.5f, 4.8f };
+    const float modOp = abd::dsp::sin(2.0f * p2pi + 0.7f * baseSample);
+    const float fm = abd::dsp::sin(p2pi + c * kIdxC[w] * modOp);
+    return (fund * (1.0f - c) + fm * c) * 0.76f;
 }
 
 // 2-pole TPT SVF: mode 0=LP, 1=BP, 2=HP
@@ -148,12 +164,13 @@ namespace detail
         return (p.filterType == 4) ? 0.5f * (hp1 + hp2) : hp2;
     }
     const float ladder = v.filter.processSample(mix * resGain, cutHz, p.res01);
-    const float capped = (p.res01 > 0.85f) ? (0.24f * abd::dsp::tanh(ladder * (1.0f / 0.24f))) : ladder;
+    const float capped = (p.res01 > 0.90f) ? (0.42f * abd::dsp::tanh(ladder * (1.0f / 0.42f))) : ladder;
     if (p.filterVar == 1) return capped;
-    if (p.filterVar == 2) // SBF: warmer side-band resonance
+    if (p.filterVar == 2) // SBF: bright Side-Band HPF + upper-band resonant peak
     {
-        const float bp = stepSvf2Pole(mix, std::clamp(cutHz * 0.85f, 45.0f, 3200.0f), 1.8f + p.res01 * 3.0f, v.svfIc1, v.svfIc2, sr, 1);
-        return 0.72f * capped + 0.65f * bp;
+        const float sbHp = stepSvf2Pole(mix, std::clamp(cutHz * 1.6f, 350.0f, 6500.0f), 1.4f + p.res01 * 2.5f, v.svfIc1, v.svfIc2, sr, 2);
+        const float sbPk = stepSvf2Pole(sbHp, std::clamp(cutHz * 2.8f, 1800.0f, 9800.0f), 2.2f, v.svf2Ic1, v.svf2Ic2, sr, 1);
+        return 0.14f * capped + 0.34f * sbHp + 0.28f * sbPk;
     }
     if (p.filterVar == 3 || p.filterVar == 4) return capped * 1.20f;
     if (p.filterVar == 5 || p.filterVar == 6) // Formant / Harmonics Peak (§5.4 paired frequencies)
@@ -161,8 +178,8 @@ namespace detail
         static constexpr std::array<float, 3> kFormHz { 966.0f, 504.0f, 254.0f };
         const float fCenter = kFormHz[static_cast<std::size_t>(p.filterType % 3)] * std::clamp(0.45f + cutHz * 0.00022f, 0.35f, 2.2f);
         const float b1 = stepSvf2Pole(mix, fCenter, 3.2f, v.svfIc1, v.svfIc2, sr, 1);
-        const float b2 = stepSvf2Pole(mix, fCenter * 2.15f, 2.6f, v.svf2Ic1, v.svf2Ic2, sr, 1);
-        return (b1 * 1.45f + b2 * 0.85f + capped * 0.35f) * 1.05f;
+        const float b2 = stepSvf2Pole(mix, fCenter * 1.28f, 2.0f, v.svf2Ic1, v.svf2Ic2, sr, 1);
+        return (b1 * 1.95f + b2 * 0.45f + capped * 0.55f) * 1.22f;
     }
     // Var 7, 8: narrow dark vocal LPF
     const float dark = stepSvf2Pole(mix, std::min(cutHz, 480.0f), 1.4f + p.res01 * 2.0f, v.svfIc1, v.svfIc2, sr, 0);
