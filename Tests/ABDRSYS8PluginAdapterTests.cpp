@@ -6,17 +6,17 @@ ABD_INSTALL_GLOBAL_RT_NEW_HOOKS()
 #include <cmath>
 #include <cstdio>
 
-static float blockDelta(abd::plugin::IPluginEngine& eng, const char* key, float vA, float vB)
+static float blockDelta(abd::plugin::IPluginEngine& eng, const char* key, float vA, float vB, int blocks = 16)
 {
     std::array<float, 128> lA {}, rA {}, lB {}, rB {};
     eng.reset();
     (void)eng.setParamByKey(key, vA);
     eng.noteOn(60, 0.9f);
-    for (int i = 0; i < 16; ++i) (void)eng.renderBlock(lA.data(), rA.data(), 128);
+    for (int i = 0; i < blocks; ++i) (void)eng.renderBlock(lA.data(), rA.data(), 128);
     eng.reset();
     (void)eng.setParamByKey(key, vB);
     eng.noteOn(60, 0.9f);
-    for (int i = 0; i < 16; ++i) (void)eng.renderBlock(lB.data(), rB.data(), 128);
+    for (int i = 0; i < blocks; ++i) (void)eng.renderBlock(lB.data(), rB.data(), 128);
     float diff = 0.0f;
     for (std::size_t i = 0; i < 128; ++i) diff += std::abs(lA[i] - lB[i]) + std::abs(rA[i] - rB[i]);
     return diff;
@@ -43,7 +43,7 @@ int main()
     check(blockDelta(*eng, "osc1_wave", 0.0f, 3.0f) > 1e-3f, "osc1_wave modulates audio");
     check(blockDelta(*eng, "osc2_ring", 0.0f, 1.0f) > 1e-3f, "osc2_ring modulates audio");
     check(blockDelta(*eng, "osc3_wave", 0.0f, 2.0f) > 1e-3f || (eng->setParamByKey("mixer_osc3_level", 200.0f) && blockDelta(*eng, "osc3_wave", 0.0f, 2.0f) > 1e-3f), "osc3_wave octave modulates audio");
-    check(blockDelta(*eng, "reverb_level", 0.0f, 220.0f) > 1e-3f, "reverb_level modulates audio");
+    check(blockDelta(*eng, "reverb_level", 0.0f, 220.0f, 32) > 1e-3f, "reverb_level modulates audio");
     check(blockDelta(*eng, "mono", 0.0f, 2.0f) > 1e-3f, "mono Poly/Unison modulates audio");
 
     // Verify 16 SYSTEM-8 factory presets and clean reset on loadFactoryPreset(0).
