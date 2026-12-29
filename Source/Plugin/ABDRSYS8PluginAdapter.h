@@ -7,9 +7,12 @@
 #include "PluginWrapper/StandaloneSynthCommands.h"
 #include "PluginWrapper/StandaloneSynthTelemetry.h"
 #include "../Engine/ABDRSYS8VoiceBlueprint.h"
+#include "../Engine/Sys8FactoryPresets.h"
+#include "../Engine/Sys8Patch.h"
 #include "../Generated/ParameterRegistry.gen.h"
 
 #include <array>
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -35,7 +38,7 @@ public:
     [[nodiscard]] const char* getEngineTypeId() const noexcept override { return "sys8_synth"; }
     [[nodiscard]] const char* getEngineDisplayName() const noexcept override { return "ABDRSYS8"; }
     [[nodiscard]] bool supportsDrumMode() const noexcept override { return false; }
-    [[nodiscard]] int getFactoryPresetCount() const noexcept override { return 8; }
+    [[nodiscard]] int getFactoryPresetCount() const noexcept override { return kSys8FactoryPresetCount; }
     [[nodiscard]] const char* getFactoryPresetName(int index) const noexcept override;
     [[nodiscard]] int getFactoryPresetCategory(int) const noexcept override { return 0; }
     bool loadFactoryPreset(int index) noexcept override;
@@ -62,32 +65,23 @@ public:
     std::string handleCustomBridgeCall(std::string_view method, std::string_view argsJson) override;
 
 private:
-    void initCachedIndices() noexcept;
-    [[nodiscard]] Sys8VoiceParams buildVoiceParams(const ABDRSYS8Snapshot& snap) const noexcept;
-
     mutable std::mutex controlMutex_;
     ABDRSYS8Snapshot controlSnap_ {};
     std::array<char, 64> currentPresetName_ {};
     abd::plugin::AudioPatchMailbox<ABDRSYS8Snapshot> mailbox_ {};
     abd::plugin::SpscQueue<abd::plugin::SynthUiCommand, 256> uiQueue_ {};
-    abd::plugin::SpscQueue<abd::plugin::SynthRawMidiChunk, 32> rawMidiQueue_ {};
+    abd::plugin::SpscQueue<abd::plugin::SynthRawMidiChunk, 512> rawMidiQueue_ {};
+    std::atomic<float> rpcPitchBend_ { 0.0f };
+    std::atomic<float> rpcModWheel_ { 0.0f };
+    std::atomic<bool> rpcPitchBendDirty_ { false };
+    std::atomic<bool> rpcModWheelDirty_ { false };
     ABDRSYS8VoiceBlueprint audioVoice_ {};
     ABDRSYS8Snapshot audioSnap_ {};
+    Sys8ParamIndices indices_ {};
+    std::array<int, 128> ccToParamIdx_ {};
     abd::synth::DiagnosticSignalProbe probe_ {};
     abd::plugin::StandaloneSynthTelemetry<128> telemetry_ {};
     std::array<abd::plugin::ParamDescriptor, kParamCount> descriptors_ {};
     double sampleRate_ { 48000.0 };
-
-    int idxOsc1Color_ { -1 };
-    int idxOsc1Level_ { -1 };
-    int idxOsc2Level_ { -1 };
-    int idxFilterCutoff_ { -1 };
-    int idxFilterRes_ { -1 };
-    int idxAmpLevel_ { -1 };
-    int idxAmpAttack_ { -1 };
-    int idxAmpDecay_ { -1 };
-    int idxAmpSustain_ { -1 };
-    int idxAmpRelease_ { -1 };
-    int idxPartPan_ { -1 };
 };
 } // namespace abd::abdrsys8::plugin

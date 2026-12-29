@@ -22,6 +22,10 @@ export const ES_LOCALE = {
     probeTitle: 'Sonda de Diagnóstico',
     probeEnable: 'Activar tono 440 Hz',
     bankTitle: 'Gestor de Bancos — SYSTEM-8',
+    builtinBankName: 'ABDRSYS8 Fábrica (16 presets)',
+    importedS8pBank: 'Banco .s8p importado',
+    workspacePrefix: 'Espacio de trabajo',
+    bankLoadError: 'No se pudo cargar el banco seleccionado',
   },
   synth: {
     title: 'ABDRSYS8 · SYSTEM-8',

@@ -9,4 +9,6 @@ cmake --build build_wasm --target abdrsys8_dsp
 if errorlevel 1 exit /b 1
 if not exist "..\WebUI\src\wasm" mkdir "..\WebUI\src\wasm"
 copy /Y "build_wasm\abdrsys8_dsp.*" "..\WebUI\src\wasm\" >nul
+node "%~dp0..\..\ABDShared\Scripts\abd-tools.mjs" wasm:stamp --repo "%~dp0.." --write
+if errorlevel 1 exit /b 1
 echo [OK] WASM built for ABDRSYS8

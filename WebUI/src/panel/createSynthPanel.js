@@ -1,70 +1,81 @@
-import { Knob } from '@abdsynths/shared/components/Controls/Knob.js';
-import { PARAMETERS_SPEC } from '../contracts/registry.gen.js';
+import { mountKitBlockGroup, UnitBindingScope } from '@abdsynths/shared/components/unit-kit';
+import { SYS8_BLOCK_ROWS } from './sys8Blocks.js';
+import { SYS8_UNIT_ID } from './sys8BlockDrawer.js';
 
-const MACRO_IDS = [
-  'filter_cutoff',
-  'filter_resonance',
-  'osc1_color',
-  'osc1_cross_mod',
-  'filter_env',
-  'effects_depth',
-  'delay_chorus_level',
-  'reverb_level',
-];
+const MONO_LABELS = ['POLY', 'MONO', 'UNISON'];
 
-export function createSynthPanel(rootEl, bridge) {
-  const el = document.createElement('section');
-  el.className = 'abdrsys8-panel abd-kit-surface--framed';
+export function createSynthPanel(container, bridge, options = {}) {
+  const scope = new UnitBindingScope();
+  let locale = options.locale === 'en' ? 'en' : 'es';
 
-  const hdr = document.createElement('div');
-  hdr.className = 'abdrsys8-panel-header';
-  const title = document.createElement('span');
-  title.className = 'abdrsys8-panel-title';
-  title.textContent = 'ABDRSYS8 · SYSTEM-8';
-  const meta = document.createElement('span');
-  meta.className = 'abdrsys8-panel-meta';
-  meta.textContent = `${PARAMETERS_SPEC.parameters.length} params`;
-  hdr.append(title, meta);
-  el.appendChild(hdr);
+  const faceplate = document.createElement('section');
+  faceplate.className = 'sys8-faceplate';
+  faceplate.innerHTML = `
+    <header class="sys8-faceplate-header">
+      <div class="sys8-faceplate-title-group">
+        <span class="sys8-faceplate-badge">SYSTEM-8</span>
+        <span class="sys8-faceplate-sub">8-VOICE ACB PLUG-OUT SYNTHESIZER</span>
+      </div>
+      <div class="sys8-faceplate-meta">
+        <button type="button" class="abd-engine-btn sys8-mono-pill" data-action="cycle-mono">POLY</button>
+        <button type="button" class="abd-engine-btn" data-action="import-s8p">IMPORT .S8P</button>
+      </div>
+    </header>`;
+  container.appendChild(faceplate);
 
-  const grid = document.createElement('div');
-  grid.className = 'abdrsys8-macros-grid';
-  el.appendChild(grid);
+  const monoBtn = faceplate.querySelector('[data-action="cycle-mono"]');
+  const importBtn = faceplate.querySelector('[data-action="import-s8p"]');
 
-  const byId = new Map(PARAMETERS_SPEC.parameters.map((p) => [p.id, p]));
-  const knobs = MACRO_IDS.map((id) => byId.get(id)).filter(Boolean).map((p) => {
-    const cell = document.createElement('div');
-    cell.className = 'abd-kit-cell';
-    grid.appendChild(cell);
-    const span = Math.max(1e-6, p.max - p.min);
-    const knob = new Knob(cell, {
-      size: 56,
-      label: p.shortName || p.name,
-      value: (p.default - p.min) / span,
-      format: (n) => Math.round(p.min + n * span).toString(),
-      onChange: (n) => bridge?.setParam?.(p.id, p.min + n * span),
-      onDragStart: () => bridge?.beginGesture?.(p.id),
-      onDragEnd: () => bridge?.endGesture?.(p.id),
+  const blockGroups = [];
+  for (const row of SYS8_BLOCK_ROWS) {
+    const grid = document.createElement('div');
+    grid.className = 'abd-kit-grid abd-kit-grid--blocks sys8-blocks-grid';
+    grid.dataset.row = row.row;
+    faceplate.appendChild(grid);
+    const grp = mountKitBlockGroup(grid, scope, bridge, row.sections, {
+      unitId: options.unitId || SYS8_UNIT_ID,
+      patchInstanceId: 'sys8',
+      locale,
+      onOpenDrawer: options.onOpenDrawer,
     });
-    return { p, span, knob };
+    grp.evaluateConditions(bridge?.getState?.() || {});
+    blockGroups.push(grp);
+  }
+
+  monoBtn?.addEventListener('click', () => {
+    const next = (Math.round(bridge?.getParam?.('mono') ?? 0) + 1) % 3;
+    bridge?.beginGesture?.('mono');
+    bridge?.setParam?.('mono', next);
+    bridge?.endGesture?.('mono');
   });
 
-  rootEl.appendChild(el);
+  importBtn?.addEventListener('click', () => options.onImportS8p?.());
+
   const syncFromBridge = () => {
     const st = bridge?.getState?.() || {};
-    for (const k of knobs) {
-      if (Number.isFinite(st[k.p.id])) k.knob.setValue((st[k.p.id] - k.p.min) / k.span, false);
+    scope.sync(st, bridge);
+    for (const grp of blockGroups) grp.evaluateConditions(st);
+    if (monoBtn) {
+      const m = Math.max(0, Math.min(2, Math.round(st.mono ?? 0)));
+      monoBtn.textContent = MONO_LABELS[m];
+      monoBtn.setAttribute('aria-pressed', String(m !== 0));
     }
   };
   syncFromBridge();
+  const unsub = bridge?.onStateChange?.(() => syncFromBridge());
 
   return {
-    el,
+    el: faceplate,
     syncFromBridge,
-    setLocale: () => {},
+    setLocale: (nextLoc) => {
+      locale = nextLoc === 'en' ? 'en' : 'es';
+      for (const grp of blockGroups) grp.setLocale?.(locale);
+    },
     destroy: () => {
-      knobs.forEach((k) => k.knob.destroy?.());
-      el.remove();
+      unsub?.();
+      for (const grp of blockGroups) grp.destroy?.();
+      scope.destroy?.();
+      faceplate.remove();
     },
   };
 }

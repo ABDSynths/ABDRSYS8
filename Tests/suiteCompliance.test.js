@@ -12,5 +12,6 @@ runStandaloneSynthCertification({
   sampleParamKey: 'filter_cutoff',
   sampleParamValue: 120,
   expectedMinParams: 189,
+  requireWasmBinary: true,
   allowEphemeral: false,
 });

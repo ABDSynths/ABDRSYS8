@@ -22,6 +22,10 @@ export const EN_LOCALE = {
     probeTitle: 'Diagnostic Probe',
     probeEnable: 'Enable 440 Hz tone',
     bankTitle: 'Bank Manager — SYSTEM-8',
+    builtinBankName: 'ABDRSYS8 Factory (16 presets)',
+    importedS8pBank: 'Imported .s8p bank',
+    workspacePrefix: 'Workspace',
+    bankLoadError: 'Could not load selected bank',
   },
   synth: {
     title: 'ABDRSYS8 · SYSTEM-8',
