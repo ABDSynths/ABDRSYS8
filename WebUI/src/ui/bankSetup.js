@@ -7,7 +7,7 @@ import {
   applyWorkspaceBackup, createWorkspaceBackup, encodeCoverToWebpDataUrl,
   inspectBackupRestorePlan, scanWorkspace, storeCoverDataUrl,
 } from '@abdsynths/bank-manager-workspace';
-import { parseS8pBank } from './s8pParser.js';
+import { readSys8BankArchive } from './sys8BankReader.js';
 import { t } from '../i18n/index.js';
 
 const SCOPE_MODELS = ['abdrsys8', 'roland_system8', 'roland-system8'];
@@ -108,9 +108,8 @@ export function openSys8UnifiedBankModal({ bridge, locale = 'es', openBackupOnMo
       }
       const raw = await storageDriver.readFile?.(bank.relPath, 'base64').catch(() => null);
       if (raw) {
-        const bytes = typeof raw === 'string' ? Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)) : new Uint8Array(raw);
-        const parsed = parseS8pBank(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-        if (parsed.ok) return parsed.patches.map((p, i) => ({ index: i, name: p.name, categoryId: 0, params: p.state }));
+        const parsed = readSys8BankArchive(raw);
+        if (parsed.ok) return parsed.presets;
       }
       setStatus(t('modals.bankLoadError'));
       return [];

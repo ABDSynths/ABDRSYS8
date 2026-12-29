@@ -23,7 +23,7 @@
     "surfaceMode": "unitkit_blocks"
   },
   "banks": {
-    "mode": "presets",
+    "mode": "abdbank",
     "abdModelFolder": "ABDRSYS8",
     "brandFolder": "Roland/SYSTEM-8",
     "scopeModels": [
@@ -31,7 +31,8 @@
       "roland_system8",
       "roland-system8"
     ],
-    "graduatesFromBaseRompler": true
+    "graduatesFromBaseRompler": true,
+    "factoryBankId": "Roland_System8.abdbank"
   },
   "fxRack": [],
   "hardwareBridge": {

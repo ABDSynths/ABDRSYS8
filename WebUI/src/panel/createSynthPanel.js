@@ -1,5 +1,5 @@
 import { mountKitBlockGroup, UnitBindingScope } from '@abdsynths/shared/components/unit-kit';
-import { SYS8_BLOCK_ROWS } from './sys8Blocks.js';
+import { SYS8_BLOCK_ROWS, SYS8_SUPRABLOCKS } from './sys8Blocks.js';
 import { SYS8_UNIT_ID } from './sys8BlockDrawer.js';
 
 const MONO_LABELS = ['POLY', 'MONO', 'UNISON'];
@@ -35,6 +35,8 @@ export function createSynthPanel(container, bridge, options = {}) {
     const grp = mountKitBlockGroup(grid, scope, bridge, row.sections, {
       unitId: options.unitId || SYS8_UNIT_ID,
       patchInstanceId: 'sys8',
+      hostTarget: 'synth',
+      suprablocks: SYS8_SUPRABLOCKS,
       locale,
       onOpenDrawer: options.onOpenDrawer,
     });

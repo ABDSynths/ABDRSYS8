@@ -38,6 +38,8 @@ public:
     [[nodiscard]] const char* getEngineTypeId() const noexcept override { return "sys8_synth"; }
     [[nodiscard]] const char* getEngineDisplayName() const noexcept override { return "ABDRSYS8"; }
     [[nodiscard]] bool supportsDrumMode() const noexcept override { return false; }
+    [[nodiscard]] abd::engines::EngineDescriptor getDescriptor() const noexcept override
+    { return { "sys8_synth", "ABDRSYS8", false, true, kSys8FactoryPresetCount }; }
     [[nodiscard]] int getFactoryPresetCount() const noexcept override { return kSys8FactoryPresetCount; }
     [[nodiscard]] const char* getFactoryPresetName(int index) const noexcept override;
     [[nodiscard]] int getFactoryPresetCategory(int) const noexcept override { return 0; }

@@ -34,7 +34,7 @@ export function createSynthBridge() {
   let importedBank = null;
 
   return createUniversalSynthBridge({
-    descriptor: { typeId: 'sys8_synth', displayName: 'ABDRSYS8', supportsDrumMode: false, supportsBankArchives: false },
+    descriptor: { typeId: 'sys8_synth', displayName: 'ABDRSYS8', supportsDrumMode: false, supportsBankArchives: true },
     defaultState,
     paramIndexMap,
     factoryPresets: SYS8_FACTORY_NAMES,

@@ -14,7 +14,8 @@ describe('ABDRSYS8 panel rendering', () => {
     const panel = createSynthPanel(host, bridge, { locale: 'es' });
 
     const cards = [...host.querySelectorAll('.abd-kit-card')];
-    expect(cards.length).toBe(14);
+    expect(cards.length).toBe(11);
+    expect(host.querySelectorAll('[data-suprablock]').length).toBe(2);
     for (const card of cards) {
       expect(card.querySelectorAll('.abd-kit-block-basic .abd-kit-cell').length).toBeGreaterThanOrEqual(3);
     }
