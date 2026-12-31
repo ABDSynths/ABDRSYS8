@@ -60,7 +60,7 @@ export async function mountStandaloneApp(rootEl, options = {}) {
     parameters: PARAMETERS_SPEC.parameters,
     i18n,
     maxVoices: 8,
-    aboutRepo: 'ajabadia/ABDRSYS8',
+    aboutRepo: 'ABDSynths/ABDRSYS8',
     aboutVersion: '0.1.0',
     keyboardSpecs: {
       footerClass: 'sys8-keyboard-footer',

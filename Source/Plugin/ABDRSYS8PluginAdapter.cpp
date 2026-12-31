@@ -284,7 +284,7 @@ namespace abd::plugin
 const PluginDescriptor& getPluginDescriptor()
 {
     static const PluginDescriptor kDesc {
-        "com.abdsynths.abdrsys8", "ABDRSYS8", "ABD Synths", "https://github.com/ajabadia/ABDRSYS8",
+        "com.abdsynths.abdrsys8", "ABDRSYS8", "ABD Synths", "https://github.com/ABDSynths/ABDRSYS8",
         "0.1.0", "Roland SYSTEM-8 PLUG-OUT ACB Synthesizer", 0x41424453u, 1024, 768, true, true, 0u
     };
     return kDesc;
