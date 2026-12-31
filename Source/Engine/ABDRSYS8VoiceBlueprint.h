@@ -167,20 +167,20 @@ public:
                 float wFrac1 = 0.0f, wFrac2 = 0.0f, sub1 = 0.0f, sub2 = 0.0f, d1 = 0.0f, d2 = 0.0f;
                 const float c1 = modColor(p.osc1Color, p.osc1Mod);
                 const float c2 = modColor(p.osc2Color, p.osc2Mod);
-                float o2Raw = v.osc2.processSample(freq2, p.osc2Wave, p.osc2Var == 2, c2, 0.0f, wrap2, wFrac2, d1, d2);
-                if (p.osc2Var >= 3) o2Raw = detail::applyOscMorph(o2Raw, freq2, c2, p.osc2Wave, p.osc2Var, v.osc2MorphPhase, sr);
-                float o1 = v.osc1.processSample(freq1, p.osc1Wave, p.osc1Var == 2, c1, o2Raw * p.osc1CrossMod * 3.2f, wrap1, wFrac1, sub1, sub2);
-                if (p.osc1Var >= 3) o1 = detail::applyOscMorph(o1, freq1, c1, p.osc1Wave, p.osc1Var, v.osc1MorphPhase, sr);
+                float o2Raw = v.osc2.processSample(freq2, p.osc2Wave, false, c2, 0.0f, wrap2, wFrac2, d1, d2);
+                if (p.osc2Var >= 2) o2Raw = detail::applyOscMorph(freq2, c2, p.osc2Wave, p.osc2Var, v.osc2MorphPhase, sr);
+                float o1 = v.osc1.processSample(freq1, p.osc1Wave, false, c1, o2Raw * p.osc1CrossMod * 3.2f, wrap1, wFrac1, sub1, sub2);
+                if (p.osc1Var >= 2) o1 = detail::applyOscMorph(freq1, c1, p.osc1Wave, p.osc1Var, v.osc1MorphPhase, sr);
                 if (p.osc2Sync && wrap1) v.osc2.forceSyncReset(wFrac1);
-                const float o2 = p.osc2Ring ? (o1 * o2Raw * 2.15f) : o2Raw;
+                const float o2 = p.osc2Ring ? (o1 * o2Raw * 2.45f) : o2Raw;
                 const float nz = detail::stepNoise(v, p);
                 const float mix = curves::mixerBusSaturate(o1 * p.osc1Lvl + o2 * p.osc2Lvl + o3 * p.osc3Lvl + nz * p.noiseLvl);
 
                 const float fltVel = 1.0f - p.filterVelSens * (1.0f - v.vel);
                 const float fltVelDirect = (v.vel - 0.55f) * p.filterVelSens * 3.6f; // [M] §6.5
                 const float keySemi = (v.glideNote - 60.0f) * p.filterKey * 0.5f;
-                const float modFltOct = (pitchBendNorm_ * p.bendSensFilter + modWheel01_ * p.modSensFilter * lfo) * 2.0f;
-                const float cutHz = std::clamp(p.cutoffHz * abd::dsp::exp2((fEnv * p.filterEnv * fltVel * 6.8f + fltVelDirect + lfo * p.lfoFilter * 2.5f + modFltOct) + keySemi / 12.0f), 18.0f, 0.44f * sr);
+                const float modFltOct = (pitchBendNorm_ * p.bendSensFilter + modWheel01_ * p.modSensFilter * lfo) * curves::kModSensFilterOct; // [M] §3.2.1: CC109 = Mod Sens Filter
+                const float cutHz = std::clamp(p.cutoffHz * abd::dsp::exp2((fEnv * p.filterEnv * fltVel * 8.2f + fltVelDirect + lfo * p.lfoFilter * 2.5f + modFltOct) + keySemi / 12.0f), 18.0f, 0.44f * sr);
                 const float fltOut = detail::processFilterVar(v, mix, cutHz, sr, p);
 
                 const float ampVel = curves::ampVelocityGain(v.vel, p.ampVelSens);

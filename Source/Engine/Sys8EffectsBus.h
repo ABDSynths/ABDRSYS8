@@ -182,8 +182,8 @@ private:
         chorW_ = (chorW_ + 1u) % kMaxChor;
         if (tp == 2 || tp == 3 || tp == 4) // CH1 / CH2 / FL: zero long tail
         {
-            if (tp == 3) { l = l * (1.0f - 0.65f * lvl) + 1.05f * lvl * chOutL; r = r * (1.0f - 0.65f * lvl) - 1.05f * lvl * chOutR; }
-            else if (tp == 2) { l = l * (1.0f - 0.28f * lvl) + 0.78f * lvl * chOutL; r = r * (1.0f - 0.28f * lvl) - 0.45f * lvl * chOutR; }
+            if (tp == 3) { l = l * (1.0f - 0.85f * lvl) + 1.22f * lvl * chOutL; r = r * (1.0f - 0.85f * lvl) - 1.22f * lvl * chOutR; }
+            else if (tp == 2) { l = l * (1.0f - 0.45f * lvl) + 0.90f * lvl * chOutL; r = r * (1.0f - 0.45f * lvl) - 0.78f * lvl * chOutR; }
             else { const float wet = 0.65f * lvl; l += wet * chOutL; r += wet * chOutR; }
             return;
         }
@@ -210,8 +210,8 @@ private:
         }
         dlyW_ = (dlyW_ + 1u) % kMaxDly;
         const float wet = (tp == 1 ? 0.95f : 0.52f) * lvl;
-        if (tp == 5) { l = l * (1.0f - 0.30f * lvl) + wet * (rawL + 0.85f * chOutL); r = r * (1.0f - 0.30f * lvl) + wet * (rawR - 0.95f * chOutR); }
-        else if (tp == 1) { l = l * (1.0f - 0.20f * lvl) + wet * rawL; r = r * (1.0f - 0.45f * lvl) + wet * rawR; }
+        if (tp == 5) { l = l * (1.0f - 0.45f * lvl) + wet * (rawL + 1.05f * chOutL); r = r * (1.0f - 0.45f * lvl) + wet * (rawR - 1.15f * chOutR); }
+        else if (tp == 1) { l = l * (1.0f - 0.45f * lvl) + 1.15f * lvl * rawL; r = r * (1.0f - 0.65f * lvl) + 1.25f * lvl * rawR; }
         else { l += wet * rawL; r += wet * rawR; }
     }
 
@@ -240,7 +240,7 @@ private:
             combR_[c][iR] = abd::dsp::flushDenorm(revIn + fbR * combDampR_[c]);
             combIdxL_[c] = (iL + 1u) % combLenL_[c];
             combIdxR_[c] = (iR + 1u) % combLenR_[c];
-            rvL += yL; rvR += yR;
+            rvL += yL; rvR += (c & 1u) ? -yR : yR;
         }
         rvL *= 0.25f; rvR *= 0.25f;
         for (std::size_t a = 0; a < 2u; ++a)

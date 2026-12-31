@@ -7,7 +7,10 @@ namespace abd::abdrsys8::plugin::curves
 {
 // Provisional calibrated laws from MEASUREMENTS_SYSTEM8.md ([M] VST2 v1.3.3; pendiente verificacion en hardware).
 
-inline constexpr float kPitchEnvMaxSt = 35.0f; // [M] §6.3: +-35 st (~+-3 octaves)
+inline constexpr float kPitchEnvMaxSt = 35.0f; // [M] §6.3: max pitch env range +-35 st
+
+// [M] §3.2.1: MOD SENS FILTER = CC109; depth in octaves at CC109=127 and Mod Wheel=127.
+inline constexpr float kModSensFilterOct = 0.42f;
 
 // [M] §4.3: OSC3/Sub octave multipliers: 0..2 = SIN (-2, -1, 0 oct), 3..5 = TRI (0, -1, -2 oct).
 inline constexpr std::array<float, 6> kOsc3SubMult { 0.25f, 0.5f, 1.0f, 1.0f, 0.5f, 0.25f };

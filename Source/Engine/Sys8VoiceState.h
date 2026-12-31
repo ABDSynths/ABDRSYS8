@@ -1,5 +1,6 @@
 #pragma once
 #include "Sys8Curves.h"
+#include "Sys8MorphTables.h"
 #include "Sys8Patch.h"
 
 #include <DspCore/DspMath.h>
@@ -56,10 +57,11 @@ namespace detail
 {
     if (stage == 1)
     {
-        const float mul = (atkMs > 3.0f) ? 1.50f : 1.0f;
+        const float mul = (atkMs > 60.0f) ? 1.55f : ((atkMs > 3.0f) ? 1.50f : 1.0f);
         env += 1.0f / std::max(1.0f, mul * atkMs * 0.001f * sr);
         if (env >= 1.0f) { env = 1.0f; stage = 2; }
-        return (atkMs > 3.0f) ? std::pow(std::clamp(env, 0.0f, 1.0f), 1.8f) : env;
+        const float pwr = (atkMs > 60.0f) ? 2.3f : 1.8f;
+        return (atkMs > 3.0f) ? std::pow(std::clamp(env, 0.0f, 1.0f), pwr) : env;
     }
     else if (stage == 2) { env = sus01 + (env - sus01) * std::exp(-2.302585f / std::max(1.0f, decT20Ms * 0.001f * sr)); }
     else if (stage == 3) { env *= std::exp(-2.302585f / std::max(1.0f, relT20Ms * 0.001f * sr)); }
@@ -112,25 +114,52 @@ namespace detail
     return p.noiseWhite ? w : v.pinkState;
 }
 
-// [M] §3.3 & §4.2.1 (f6): OSC Variation >= 3 morph laws (Var 3 = Ley B smooth, Var 4+ = Ley C bright).
-[[nodiscard]] inline float applyOscMorph(float baseSample, float freqHz, float color01, int wave, int oscVar, float& morphPhase, float sr) noexcept
+// [M] §4.2.1/§4.2.2/§4.2.3 (f6/f6b/f6c): measured SYSTEM-8 OSC Variation morph laws.
+// Law A = CC 8..23 (idx 1), Law B = CC 24..39 (idx 2), Law C = CC 40..127 (idx 3..8).
+// Base columns (Sys8MorphTables.h) = SYSTEM-8 law; altIdx/altGain = Calibration v2.3 overlay
+// for Law C high Color only.
+[[nodiscard]] inline float applyOscMorph(float freqHz, float color01, int wave, int oscVar, float& morphPhase,
+                                         float sr) noexcept
 {
-    morphPhase += std::clamp(freqHz, 8.0f, 0.45f * sr) / sr;
+    const float freq = std::clamp(freqHz, 8.0f, 0.45f * sr);
+    const float inc = freq / sr;
+    morphPhase += inc;
     if (morphPhase >= 1.0f) morphPhase -= 1.0f;
-    const float c = std::clamp(color01, 0.0f, 1.0f);
-    const std::size_t w = static_cast<std::size_t>(std::clamp(wave, 0, 5));
-    const float p2pi = 6.2831853f * morphPhase;
-    const float fund = abd::dsp::sin(p2pi);
-    if (oscVar == 3)
+    const float p = std::clamp(morphPhase, 0.0f, 1.0f);
+    const int law = std::clamp(oscVar, 2, 4) - 2; // 0=A (var 2), 1=B (var 3), 2=C (var 4)
+    const int w = std::clamp(wave, 0, 5);
+    const float cCC = std::clamp(color01, 0.0f, 1.0f) * 127.0f;
+    int k = 0;
+    while (k < 7 && cCC > curves::kSys8MorphColorCC[static_cast<std::size_t>(k + 1)]) ++k;
+    const float c0 = curves::kSys8MorphColorCC[static_cast<std::size_t>(k)];
+    const float c1 = curves::kSys8MorphColorCC[static_cast<std::size_t>(k + 1)];
+    const float t = (c1 > c0) ? std::clamp((cCC - c0) / (c1 - c0), 0.0f, 1.0f) : 0.0f;
+    const auto& A = curves::kSys8MorphTable[law][w][k];
+    const auto& B = curves::kSys8MorphTable[law][w][k + 1];
+    const float fmI = A.fmI + t * (B.fmI - A.fmI);
+    const float gain = A.gain + t * (B.gain - A.gain);
+    const float reA = A.h2Amp * std::cos(A.h2Phase), imA = A.h2Amp * std::sin(A.h2Phase);
+    const float reB = B.h2Amp * std::cos(B.h2Phase), imB = B.h2Amp * std::sin(B.h2Phase);
+    const float re = reA + t * (reB - reA), im = imA + t * (imB - imA);
+    const float h2amp = std::sqrt(re * re + im * im);
+    const float h2phase = std::atan2(im, re);
+    const float altIdx = A.altIdx + t * (B.altIdx - A.altIdx);
+    const float altGain = A.altGain + t * (B.altGain - A.altGain);
+    const float theta = 6.2831853f * p;
+    const bool calOverlay = (w <= 1) ? cCC > curves::kSys8CalibLawCMinW01
+                                     : cCC > curves::kSys8CalibLawCMinW2;
+    if (law == 2 && altGain > 0.0f && calOverlay)
     {
-        static constexpr std::array<float, 6> kIdxB { 0.45f, 0.70f, 1.05f, 1.85f, 4.20f, 1.30f };
-        const float fm = abd::dsp::sin(p2pi + c * kIdxB[w] * (baseSample + 0.5f * fund));
-        return (fund * (1.0f - c) + fm * c) * 0.76f;
+        const float c = cCC / 127.0f;
+        const float fund = abd::dsp::sin(theta);
+        const float fm = abd::dsp::sin(theta + c * altIdx * abd::dsp::sin(2.0f * theta));
+        return (fund * (1.0f - c) + fm * c) * altGain;
     }
-    static constexpr std::array<float, 6> kIdxC { 5.2f, 5.8f, 4.6f, 6.2f, 5.5f, 4.8f };
-    const float modOp = abd::dsp::sin(2.0f * p2pi + 0.7f * baseSample);
-    const float fm = abd::dsp::sin(p2pi + c * kIdxC[w] * modOp);
-    return (fund * (1.0f - c) + fm * c) * 0.76f;
+    const float bMax = 0.40f * sr / freq - 1.0f;
+    const float iEff = std::min(fmI, std::max(0.0f, bMax));
+    float out = abd::dsp::sin(theta + iEff * abd::dsp::sin(theta));
+    if (h2amp > 0.0f) out += h2amp * abd::dsp::cos(2.0f * theta + h2phase);
+    return out * gain;
 }
 
 // 2-pole TPT SVF: mode 0=LP, 1=BP, 2=HP
@@ -164,22 +193,23 @@ namespace detail
         return (p.filterType == 4) ? 0.5f * (hp1 + hp2) : hp2;
     }
     const float ladder = v.filter.processSample(mix * resGain, cutHz, p.res01);
-    const float capped = (p.res01 > 0.90f) ? (0.42f * abd::dsp::tanh(ladder * (1.0f / 0.42f))) : ladder;
+    const float capped = (p.res01 > 0.90f) ? (0.58f * abd::dsp::tanh(ladder * (1.0f / 0.58f))) : ladder;
     if (p.filterVar == 1) return capped;
-    if (p.filterVar == 2) // SBF: bright Side-Band HPF + upper-band resonant peak
+    if (p.filterVar == 2) // SBF: steep upper side-band HPF + resonant peak ([M] P06 ~9 kHz)
     {
-        const float sbHp = stepSvf2Pole(mix, std::clamp(cutHz * 1.6f, 350.0f, 6500.0f), 1.4f + p.res01 * 2.5f, v.svfIc1, v.svfIc2, sr, 2);
-        const float sbPk = stepSvf2Pole(sbHp, std::clamp(cutHz * 2.8f, 1800.0f, 9800.0f), 2.2f, v.svf2Ic1, v.svf2Ic2, sr, 1);
-        return 0.14f * capped + 0.34f * sbHp + 0.28f * sbPk;
+        const float sbHp1 = stepSvf2Pole(mix, std::clamp(cutHz * 2.6f, 2200.0f, 8500.0f), 1.3f + p.res01 * 2.0f, v.svfIc1, v.svfIc2, sr, 2);
+        const float sbPk = stepSvf2Pole(sbHp1, std::clamp(cutHz * 4.4f, 5200.0f, 12500.0f), 1.8f, v.svf2Ic1, v.svf2Ic2, sr, 1);
+        return 0.02f * capped + 0.24f * sbHp1 + 0.26f * sbPk;
     }
     if (p.filterVar == 3 || p.filterVar == 4) return capped * 1.20f;
-    if (p.filterVar == 5 || p.filterVar == 6) // Formant / Harmonics Peak (§5.4 paired frequencies)
+    if (p.filterVar == 5 || p.filterVar == 6) // [M] §5.4: warm resonant LPF (f50 125..966/504/254 Hz)
     {
-        static constexpr std::array<float, 3> kFormHz { 966.0f, 504.0f, 254.0f };
-        const float fCenter = kFormHz[static_cast<std::size_t>(p.filterType % 3)] * std::clamp(0.45f + cutHz * 0.00022f, 0.35f, 2.2f);
-        const float b1 = stepSvf2Pole(mix, fCenter, 3.2f, v.svfIc1, v.svfIc2, sr, 1);
-        const float b2 = stepSvf2Pole(mix, fCenter * 1.28f, 2.0f, v.svf2Ic1, v.svf2Ic2, sr, 1);
-        return (b1 * 1.95f + b2 * 0.45f + capped * 0.55f) * 1.22f;
+        static constexpr std::array<float, 3> kMaxHz { 966.0f, 504.0f, 254.0f };
+        const float cutNorm = std::clamp(std::log2(std::max(cutHz, 28.0f) / 28.0f) / 9.6f, 0.0f, 1.0f);
+        const float fWarm = 125.0f + cutNorm * (kMaxHz[static_cast<std::size_t>(p.filterType % 3)] - 125.0f);
+        const float lp = stepSvf2Pole(mix, fWarm * 1.45f, 1.0f + p.res01 * 2.2f, v.svfIc1, v.svfIc2, sr, 0);
+        const float pk = stepSvf2Pole(lp, fWarm, 2.2f, v.svf2Ic1, v.svf2Ic2, sr, 1);
+        return (lp * 1.25f + pk * 0.45f) * 1.15f;
     }
     // Var 7, 8: narrow dark vocal LPF
     const float dark = stepSvf2Pole(mix, std::min(cutHz, 480.0f), 1.4f + p.res01 * 2.0f, v.svfIc1, v.svfIc2, sr, 0);
