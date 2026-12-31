@@ -87,7 +87,7 @@ inline constexpr std::array<float, 6> kOsc3SubMult { 0.25f, 0.5f, 1.0f, 1.0f, 0.
 // [M] §6.1 & §6.6 (f3l_*): Amp Attack 10-90% ms (uncapped).
 [[nodiscard]] inline float ampAttackMs(float u01) noexcept
 {
-    static constexpr std::array<float, 9> kMs { 0.5f, 47.1f, 92.4f, 176.5f, 466.3f, 1040.2f, 1831.3f, 2670.3f, 3316.5f };
+    static constexpr std::array<float, 9> kMs { 0.5f, 35.0f, 65.0f, 176.5f, 466.3f, 1040.2f, 1831.3f, 2670.3f, 3316.5f };
     return lutInterp9(kMs, u01);
 }
 

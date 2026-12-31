@@ -183,7 +183,7 @@ private:
         if (tp == 2 || tp == 3 || tp == 4) // CH1 / CH2 / FL: zero long tail
         {
             if (tp == 3) { l = l * (1.0f - 0.85f * lvl) + 1.22f * lvl * chOutL; r = r * (1.0f - 0.85f * lvl) - 1.22f * lvl * chOutR; }
-            else if (tp == 2) { l = l * (1.0f - 0.45f * lvl) + 0.90f * lvl * chOutL; r = r * (1.0f - 0.45f * lvl) - 0.78f * lvl * chOutR; }
+            else if (tp == 2) { l = l * (1.0f - 0.15f * lvl) + 1.08f * lvl * chOutL; r = r * (1.0f - 0.15f * lvl) - 0.96f * lvl * chOutR; }
             else { const float wet = 0.65f * lvl; l += wet * chOutL; r += wet * chOutR; }
             return;
         }
@@ -195,7 +195,7 @@ private:
         const float lpA = std::clamp(1.0f - std::exp(-6.2831853f * std::clamp(p.dlyHiCutHz, 630.0f, 12500.0f) / sr_), 0.01f, 0.99f);
         dlyLpL_ = abd::dsp::flushDenorm(dlyLpL_ + lpA * (rawL - dlyLpL_));
         dlyLpR_ = abd::dsp::flushDenorm(dlyLpR_ + lpA * (rawR - dlyLpR_));
-        const float fb = 0.45f * std::pow(lvl, 0.5f);
+        const float fb = (tp == 1 ? 0.50f : 0.45f) * std::pow(lvl, 0.5f);
         if (tp == 1) // PAN ping-pong
         {
             dlyL_[dlyW_] = abd::dsp::flushDenorm(l + fb * dlyLpR_);
@@ -209,9 +209,9 @@ private:
             dlyR_[dlyW_] = abd::dsp::flushDenorm(inR + fb * dlyLpR_);
         }
         dlyW_ = (dlyW_ + 1u) % kMaxDly;
-        const float wet = (tp == 1 ? 0.95f : 0.52f) * lvl;
-        if (tp == 5) { l = l * (1.0f - 0.45f * lvl) + wet * (rawL + 1.05f * chOutL); r = r * (1.0f - 0.45f * lvl) + wet * (rawR - 1.15f * chOutR); }
-        else if (tp == 1) { l = l * (1.0f - 0.45f * lvl) + 1.15f * lvl * rawL; r = r * (1.0f - 0.65f * lvl) + 1.25f * lvl * rawR; }
+        const float wet = (tp == 1 ? 0.95f : (tp == 5 ? 0.72f : 0.52f)) * lvl;
+        if (tp == 5) { l = l * (1.0f - 0.12f * lvl) + wet * (rawL + 1.05f * chOutL); r = r * (1.0f - 0.12f * lvl) + wet * (rawR - 1.15f * chOutR); }
+        else if (tp == 1) { l = l * (1.0f - 0.10f * lvl) + 1.45f * lvl * rawL; r = r * (1.0f - 0.18f * lvl) + 1.55f * lvl * rawR; }
         else { l += wet * rawL; r += wet * rawR; }
     }
 
@@ -252,7 +252,7 @@ private:
             rvL = bL - 0.5f * rvL; rvR = bR - 0.5f * rvR;
             apIdx_[a] = (idx + 1u) % apLen_[a];
         }
-        const float wet = 0.36f * revLvl;
+        const float wet = 0.43f * revLvl;
         l += wet * rvL;
         r += wet * ((p.reverbType == 0 && p.reverbTime > 0.7f) ? -rvR : rvR);
     }
