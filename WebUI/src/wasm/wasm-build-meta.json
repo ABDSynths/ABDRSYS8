@@ -2,7 +2,7 @@
   "schema": "abd.wasmBuildMeta.v1",
   "productId": "abdrsys8",
   "wasmFile": "WebUI/src/wasm/abdrsys8_dsp.wasm",
-  "wasmSha256": "311550c951757233c082eb2edaa8dc7233e0aa6d14837902cb1ad7f4d55c9e56",
-  "dspSourcesSha256": "f583b45e250483efffbfd7d8691f95fe6064531ffbe2cd8b0eeeb72d730568e3",
-  "sharedCommit": "0a8f72a1"
+  "wasmSha256": "f374d087386f85c86a6f57deff8b67c8c6e8536eb4ff4de959690fa0511b4e49",
+  "dspSourcesSha256": "658ef5f62e4381a543618871feebb02e359ad35c063aff68bf456237c911503f",
+  "sharedCommit": "4552b466"
 }
