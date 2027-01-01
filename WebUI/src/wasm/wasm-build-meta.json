@@ -3,6 +3,6 @@
   "productId": "abdrsys8",
   "wasmFile": "WebUI/src/wasm/abdrsys8_dsp.wasm",
   "wasmSha256": "c316bfb6c32e0f2e5f24d7348071ed7d6914162cf1a1cdf9124034880e3fbb05",
-  "dspSourcesSha256": "94470cc727194e9149505110cc6e9b8a8127488a1d87a33b59b05db928af955f",
-  "sharedCommit": "9045041d"
+  "dspSourcesSha256": "4f26bd8b4cc417448315acf1e14f503749ea4c288c19e58ef3c963e7f1d1a10a",
+  "sharedCommit": "ad18ceae"
 }
