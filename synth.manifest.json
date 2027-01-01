@@ -35,7 +35,38 @@
     "factoryBankId": "Roland_System8.abdbank",
     "fixturePath": "Tests/fixtures/Roland_System8.abdbank"
   },
-  "fxRack": [],
+  "fxRack": [
+    "roland_sys8_pedal",
+    "roland_sys8_delay_chorus",
+    "roland_sys8_reverb"
+  ],
+  "modularBay": {
+    "enabled": true,
+    "maxSlots": 8,
+    "slotPolicy": "curated",
+    "allowedModules": [
+      "sys8_lfo",
+      "sys8_osc1",
+      "sys8_osc2",
+      "sys8_osc3",
+      "sys8_mixer",
+      "sys8_pitch_env",
+      "sys8_vcf",
+      "sys8_env",
+      "sys8_vca",
+      "sys8_fx",
+      "turing_seq",
+      "wavefolder",
+      "sample_and_hold",
+      "bbd_delay_mn3207",
+      "phaser4",
+      "adsr",
+      "env_ad",
+      "ring_mod",
+      "mixer",
+      "pink_noise"
+    ]
+  },
   "hardwareBridge": {
     "contractId": "roland_system8",
     "defaultMode": "mirror"
