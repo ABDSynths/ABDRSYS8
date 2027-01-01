@@ -1,5 +1,5 @@
 #include "Plugin/ABDRSYS8PluginAdapter.h"
-#include "Engine/Sys8SysExCodec.h"
+#include <SynthEngines/Sys8/Sys8SysExCodec.h>
 #include "Testing/RtAllocationGuard.h"
 ABD_INSTALL_GLOBAL_RT_NEW_HOOKS()
 #include <array>

@@ -1,5 +1,5 @@
 #include "ABDRSYS8PluginAdapter.h"
-#include "../Engine/Sys8SysExCodec.h"
+#include <SynthEngines/Sys8/Sys8SysExCodec.h>
 #include "DspCore/DspCore.h"
 #include "PluginWrapper/PluginBridgeJson.h"
 #include "PluginWrapper/StandaloneSynthRpc.h"

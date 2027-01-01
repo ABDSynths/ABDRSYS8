@@ -6,10 +6,10 @@
 #include "PluginWrapper/SpscQueue.h"
 #include "PluginWrapper/StandaloneSynthCommands.h"
 #include "PluginWrapper/StandaloneSynthTelemetry.h"
-#include "../Engine/ABDRSYS8VoiceBlueprint.h"
-#include "../Engine/Sys8FactoryPresets.h"
-#include "../Engine/Sys8Patch.h"
-#include "../Generated/ParameterRegistry.gen.h"
+#include <SynthEngines/Sys8/ABDRSYS8VoiceBlueprint.h>
+#include <SynthEngines/Sys8/Sys8FactoryPresets.h>
+#include <SynthEngines/Sys8/Sys8Patch.h>
+#include <SynthEngines/Sys8/Sys8Registry.gen.h>
 
 #include <array>
 #include <atomic>
