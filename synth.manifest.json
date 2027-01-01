@@ -32,7 +32,8 @@
       "roland-system8"
     ],
     "graduatesFromBaseRompler": true,
-    "factoryBankId": "Roland_System8.abdbank"
+    "factoryBankId": "Roland_System8.abdbank",
+    "fixturePath": "Tests/fixtures/Roland_System8.abdbank"
   },
   "fxRack": [],
   "hardwareBridge": {
