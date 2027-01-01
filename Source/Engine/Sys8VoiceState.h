@@ -218,13 +218,16 @@ namespace detail
     }
     if (p.filterVar == 6) // FORMANT2 formant + low body + upper air ([M] P04/P06 V3)
     {
-        static constexpr std::array<float, 3> kForm6 { 1200.0f, 1050.0f, 780.0f };
-        static constexpr std::array<float, 3> kGain6 { 2.20f, 1.00f, 1.00f };
+        static constexpr std::array<float, 3> kForm6 { 2100.0f, 1050.0f, 780.0f };
+        static constexpr std::array<float, 3> kGain6 { 2.62f, 1.00f, 1.00f };
         const std::size_t ft = static_cast<std::size_t>(p.filterType % 3);
-        const float f6 = kForm6[ft] * (std::clamp(cutHz, 300.0f, 1500.0f) / 900.0f);
+        const float f6 = (ft == 0)
+            ? kForm6[0] * std::clamp(0.55f + cutHz * 0.00025f, 0.45f, 2.1f)
+            : kForm6[ft] * (std::clamp(cutHz, 300.0f, 1500.0f) / 900.0f);
         const float bp = stepSvf2Pole(mix, std::clamp(f6, 180.0f, 9500.0f), 2.0f + p.res01 * 1.8f, v.svfIc1, v.svfIc2, sr, 1);
         const float air = stepSvf2Pole(mix, std::clamp(f6 * 1.8f, 1200.0f, 12000.0f), 1.1f, v.svf2Ic1, v.svf2Ic2, sr, 2);
-        return (0.90f * bp + 0.12f * air + 0.35f * capped) * kGain6[ft];
+        return ((ft == 0) ? (0.45f * bp + 0.32f * air + 0.22f * capped)
+                          : (0.90f * bp + 0.12f * air + 0.35f * capped)) * kGain6[ft];
     }
     // Var 7, 8: narrow dark vocal LPF
     const float dark = stepSvf2Pole(mix, std::min(cutHz, 480.0f), 1.4f + p.res01 * 2.0f, v.svfIc1, v.svfIc2, sr, 0);

@@ -193,6 +193,13 @@ template <std::size_t N>
     p.fltDecMs = curves::fltDecayT20Ms(u255(ix.fltDec, 90.0f));
     p.fltSus01 = curves::fltSustainNorm(u255(ix.fltSus, 140.0f));
     p.fltRelMs = curves::fltReleaseT20Ms(u255(ix.fltRel, 75.0f));
+    // [M] A/B v2.5: with a positive filter-env held open at sustain, the linear sub-resonance law over-attenuated
+    // the ladder body (P01 V1_Dry was 3.3 dB low with matching spectrum). Attenuate resonance by the sustained
+    // cutoff offset (fltSus * filterEnv * 8.2 oct), cubic so small offsets are untouched. Self-oscillation branch unchanged.
+    {
+        const float susOct = p.fltSus01 * std::max(p.filterEnv, 0.0f) * 8.2f;
+        if (p.res01 < 0.86f && susOct > 0.0f) p.res01 *= 1.0f / (1.0f + 1.75f * susOct * susOct * susOct);
+    }
 
     p.ampLevel = u255(ix.ampLvl, 210.0f); p.ampTone = bi128(ix.ampTone, 0.0f);
     p.ampVelSens = u255(ix.ampVel, 0.0f);
